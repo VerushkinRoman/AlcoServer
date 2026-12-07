@@ -42,6 +42,63 @@ object AppConfig {
         System.getenv("APP_CHECK_MODE") ?: config.stringOrDefault("app-check.mode", "monitor")
     )
 
+    /**
+     * Verified email (Digital Credentials).
+     *
+     * `issuer` и `jwks-url` — единственный доверенный эмитент документа; `audiences` —
+     * допустимые получатели предъявления (пустой список отключает проверку `aud`, что
+     * соответствует unsigned `dc_api` без `client_id`). `require-fresh-email` — аварийный
+     * рубильник: при `true` запрещает вход по не-`gmail.com` адресам (Google не даёт для них
+     * freshness-claim). По умолчанию выключен, поэтому подходит любая подтверждённая почта.
+     */
+    val verifiedEmailEnabled: Boolean = config.booleanOrDefault("verified-email.enabled", true)
+    val verifiedEmailIssuer: String = config.stringOrDefault(
+        "verified-email.issuer",
+        "https://verifiablecredentials-pa.googleapis.com"
+    )
+    val verifiedEmailJwksUrl: String = config.stringOrDefault(
+        "verified-email.jwks-url",
+        "https://verifiablecredentials-pa.googleapis.com/.well-known/vc-public-jwks"
+    )
+    val verifiedEmailCredentialType: String = config.stringOrDefault(
+        "verified-email.credential-type",
+        "UserInfoCredential"
+    )
+    val verifiedEmailRequireFresh: Boolean = config.booleanOrDefault(
+        "verified-email.require-fresh-email",
+        false
+    )
+    val verifiedEmailChallengeTtlSeconds: Long = config.longOrDefault(
+        "verified-email.challenge-ttl-seconds",
+        300L
+    )
+    val verifiedEmailAudiences: Set<String> = if (config.hasPath("verified-email.audiences")) {
+        config.getStringList("verified-email.audiences").filter(String::isNotBlank).toSet()
+    } else {
+        emptySet()
+    }
+
+    /**
+     * Passkey (WebAuthn).
+     *
+     * `rp-id` — домен, к которому привязан ключ: `rpIdHash` в ответе аутентификатора обязан
+     * совпадать с его SHA-256. `allowed-origins` — допустимые `origin` из `clientDataJSON`
+     * (`android:apk-key-hash:<hash сертификата>` для Credential Manager, `https://<host>` для web);
+     * пустой список отключает проверку origin.
+     */
+    val passkeyEnabled: Boolean = config.booleanOrDefault("passkey.enabled", true)
+    val passkeyRpId: String = config.stringOrDefault("passkey.rp-id", "alcoserver.ru")
+    val passkeyRpName: String = config.stringOrDefault("passkey.rp-name", "Alco Calendar")
+    val passkeyAllowedOrigins: Set<String> = if (config.hasPath("passkey.allowed-origins")) {
+        config.getStringList("passkey.allowed-origins").filter(String::isNotBlank).toSet()
+    } else {
+        emptySet()
+    }
+    val passkeyChallengeTtlSeconds: Long = config.longOrDefault(
+        "passkey.challenge-ttl-seconds",
+        300L
+    )
+
     val yookassaShopId: String = config.getString("yookassa.shop-id")
     val yookassaSecretKey: String = config.getString("yookassa.secret-key")
     val yookassaClientPublicKey: String = config.getString("yookassa.client-public-key")
@@ -70,6 +127,12 @@ object AppConfig {
 
     private fun Config.stringOrDefault(path: String, default: String): String =
         if (hasPath(path)) getString(path) else default
+
+    private fun Config.booleanOrDefault(path: String, default: Boolean): Boolean =
+        if (hasPath(path)) getBoolean(path) else default
+
+    private fun Config.longOrDefault(path: String, default: Long): Long =
+        if (hasPath(path)) getLong(path) else default
 
     private fun resolveFirebaseConfigPath(): String {
         val envPath = System.getenv("FIREBASE_CONFIG_PATH")

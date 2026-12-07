@@ -20,21 +20,35 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import kotlinx.serialization.json.Json
 import ru.alcoserver.plugins.AppCheckPlugin
-import ru.alcoserver.routes.adviceRoute
 import ru.alcoserver.routes.avatarRoute
 import ru.alcoserver.routes.donateRoute
 import ru.alcoserver.routes.healthRoute
 import ru.alcoserver.routes.integrityRoute
 import ru.alcoserver.routes.mediaRoute
 import ru.alcoserver.routes.notificationRoute
-import ru.alcoserver.services.AdviceService
+import ru.alcoserver.routes.passkeyRoute
+import ru.alcoserver.routes.verifiedEmailRoute
 import ru.alcoserver.services.AppCheckService
 import ru.alcoserver.services.DonateService
 import ru.alcoserver.services.FirebaseService
+import ru.alcoserver.services.FirebaseVerifiedEmailAccountStore
+import ru.alcoserver.services.HttpIssuerKeyResolver
 import ru.alcoserver.services.IntegrityService
+import ru.alcoserver.services.FirebasePasskeyAccountStore
+import ru.alcoserver.services.FirestorePasskeyStore
 import ru.alcoserver.services.MediaStorageService
+import ru.alcoserver.services.PasskeyChallengeStore
+import ru.alcoserver.services.PasskeyService
 import ru.alcoserver.services.RateLimiterService
 import ru.alcoserver.services.RequestLoggerService
+import ru.alcoserver.services.SdJwtVerifier
+import ru.alcoserver.services.TrustedIssuerKeySource
+import ru.alcoserver.services.VerifiedEmailChallengeStore
+import ru.alcoserver.services.VerifiedEmailPolicy
+import ru.alcoserver.services.VerifiedEmailService
+import ru.alcoserver.services.WebAuthnVerifier
+import java.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 fun main() {
     Runtime.getRuntime().addShutdownHook(Thread {
@@ -54,7 +68,6 @@ fun Application.configureServer() {
     val integrityService = IntegrityService(appCheckService)
     val rateLimiterService = RateLimiterService(maxRequestsPerMinute = 20)
     val requestLogger = RequestLoggerService()
-    val adviceService = AdviceService(rateLimiterService)
     val httpClient = HttpClient(CIO) {
         install(io.ktor.client.plugins.contentnegotiation.ContentNegotiation) {
             json(Json {
@@ -67,6 +80,44 @@ fun Application.configureServer() {
     val mediaStorage = MediaStorageService(
         root = AppConfig.mediaDir,
         baseUrl = AppConfig.mediaBaseUrl,
+    )
+    val verifiedEmailService = VerifiedEmailService(
+        challengeStore = VerifiedEmailChallengeStore(
+            ttl = AppConfig.verifiedEmailChallengeTtlSeconds.seconds,
+        ),
+        verifier = SdJwtVerifier(
+            keyResolver = HttpIssuerKeyResolver(
+                httpClient = httpClient,
+                sources = listOf(
+                    TrustedIssuerKeySource(
+                        issuer = AppConfig.verifiedEmailIssuer,
+                        jwksUrl = AppConfig.verifiedEmailJwksUrl,
+                    )
+                ),
+            ),
+            trustedIssuers = setOf(AppConfig.verifiedEmailIssuer),
+            expectedCredentialType = AppConfig.verifiedEmailCredentialType,
+        ),
+        policy = VerifiedEmailPolicy(
+            requireFreshEmail = AppConfig.verifiedEmailRequireFresh,
+        ),
+        accountStore = FirebaseVerifiedEmailAccountStore(),
+        expectedAudiences = AppConfig.verifiedEmailAudiences,
+        enabled = AppConfig.verifiedEmailEnabled,
+    )
+
+    val passkeyService = PasskeyService(
+        challengeStore = PasskeyChallengeStore(
+            ttl = Duration.ofSeconds(AppConfig.passkeyChallengeTtlSeconds),
+        ),
+        store = FirestorePasskeyStore(),
+        verifier = WebAuthnVerifier(),
+        accounts = FirebasePasskeyAccountStore(),
+        rpId = AppConfig.passkeyRpId,
+        rpName = AppConfig.passkeyRpName,
+        allowedOrigins = AppConfig.passkeyAllowedOrigins,
+        challengeTtlSeconds = AppConfig.passkeyChallengeTtlSeconds,
+        enabled = AppConfig.passkeyEnabled,
     )
 
     install(io.ktor.server.plugins.contentnegotiation.ContentNegotiation) {
@@ -105,14 +156,14 @@ fun Application.configureServer() {
         healthRoute()
         integrityRoute(integrityService)
         notificationRoute(firebaseService)
-        adviceRoute(adviceService, firebaseService, requestLogger)
         donateRoute(donateService)
+        verifiedEmailRoute(verifiedEmailService)
+        passkeyRoute(passkeyService, firebaseService::verifyIdTokenUid)
     }
 
     monitor.subscribe(ApplicationStopped) {
         logger.info("Application stopped")
         httpClient.close()
-        adviceService.shutdown()
         requestLogger.shutdown()
     }
 }

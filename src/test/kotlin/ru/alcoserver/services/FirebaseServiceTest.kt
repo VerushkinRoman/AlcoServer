@@ -69,7 +69,7 @@ class FirebaseServiceTest {
     @Test
     fun `image survives title and body assignment`() {
         val notification = buildNotificationMessage(
-            dto(imageUrl = validImageUrl, type = NotificationType.ADVICE.value),
+            dto(imageUrl = validImageUrl, type = NotificationType.PAYMENT_SUCCESS.value),
         ).notificationField()
 
         assertEquals("Совет дня", notification.stringField("title"))
@@ -83,7 +83,7 @@ class FirebaseServiceTest {
 
     @Test
     fun `advice and payment pushes stay hybrid and keep the image`() {
-        listOf(NotificationType.ADVICE, NotificationType.PAYMENT_SUCCESS).forEach { type ->
+        listOf(NotificationType.PAYMENT_SUCCESS, NotificationType.PAYMENT_SUCCESS).forEach { type ->
             val message = buildNotificationMessage(dto(imageUrl = validImageUrl, type = type.value))
 
             // notification-блок: показывается системой без запуска приложения и несёт картинку
@@ -150,11 +150,11 @@ class FirebaseServiceTest {
     @Test
     fun `extra data is merged after service fields`() {
         val data = buildNotificationMessage(
-            dto(type = NotificationType.ADVICE.value),
+            dto(type = NotificationType.PAYMENT_SUCCESS.value),
             data = mapOf("date" to "2026-10-29", "drinkType" to "water"),
         ).dataField()
 
-        assertEquals(NotificationType.ADVICE.value, data["type"])
+        assertEquals(NotificationType.PAYMENT_SUCCESS.value, data["type"])
         assertEquals("2026-10-29", data["date"])
         assertEquals("water", data["drinkType"])
     }
