@@ -33,6 +33,7 @@ data class PasskeyRegistrationOptionsResponse(
 data class PasskeyRegistrationVerifyRequest(
     val challengeId: String,
     val credentialJson: String,
+    val deviceName: String? = null,
 )
 
 @Serializable
@@ -48,6 +49,7 @@ data class PasskeyRegistrationResponse(
 @Serializable
 data class PasskeyCredentialItem(
     val credentialId: String,
+    val deviceName: String? = null,
     val createdAtEpochMillis: Long = 0L,
     val lastUsedAtEpochMillis: Long? = null,
 )

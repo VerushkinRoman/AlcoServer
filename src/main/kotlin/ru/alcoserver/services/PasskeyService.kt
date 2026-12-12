@@ -111,6 +111,7 @@ internal class PasskeyService(
             signCount = registration.signCount,
             transports = registration.transports,
             createdAt = clock(),
+            deviceName = request.deviceName?.trim()?.takeIf { it.isNotEmpty() },
         )
         return try {
             store.save(stored)
@@ -222,6 +223,7 @@ internal class PasskeyService(
                 .map { passkey ->
                     PasskeyCredentialItem(
                         credentialId = passkey.credentialId,
+                        deviceName = passkey.deviceName,
                         createdAtEpochMillis = passkey.createdAt.toEpochMilli(),
                         lastUsedAtEpochMillis = passkey.lastUsedAt?.toEpochMilli(),
                     )

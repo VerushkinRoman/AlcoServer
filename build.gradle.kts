@@ -40,6 +40,7 @@ dependencies {
     implementation(libs.firebase.admin)
 
     implementation(libs.nimbus.jose.jwt)
+    implementation(libs.tink)
 
     implementation(libs.logback.classic)
 

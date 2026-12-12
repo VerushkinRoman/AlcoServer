@@ -36,8 +36,8 @@ internal class SdJwtFixture {
     val holderKey: ECKey = ECKeyGenerator(Curve.P_256).keyID(HOLDER_KEY_ID).generate()
 
     fun resolver(known: Boolean = true): IssuerKeyResolver = object : IssuerKeyResolver {
-        override suspend fun resolve(issuer: String, keyId: String?): JWK? =
-            if (known && keyId == ISSUER_KEY_ID) issuerKey else null
+        override suspend fun resolve(issuer: String, keyId: String?, algorithm: JWSAlgorithm?): JWK? =
+            if (known && (keyId == null || keyId == ISSUER_KEY_ID)) issuerKey else null
     }
 
     fun presentation(

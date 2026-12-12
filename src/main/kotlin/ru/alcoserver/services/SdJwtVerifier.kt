@@ -1,11 +1,14 @@
 package ru.alcoserver.services
 
 import com.nimbusds.jose.JWSAlgorithm
+import com.nimbusds.jose.JWSObject
 import com.nimbusds.jose.JWSVerifier
+import com.nimbusds.jose.crypto.Ed25519Verifier
 import com.nimbusds.jose.crypto.ECDSAVerifier
 import com.nimbusds.jose.crypto.RSASSAVerifier
 import com.nimbusds.jose.jwk.ECKey
 import com.nimbusds.jose.jwk.JWK
+import com.nimbusds.jose.jwk.OctetKeyPair
 import com.nimbusds.jose.jwk.RSAKey
 import com.nimbusds.jose.util.Base64URL
 import com.nimbusds.jwt.SignedJWT
@@ -113,14 +116,21 @@ internal class SdJwtVerifier(
         if (issuer !in trustedIssuers) {
             return SdJwtVerification.Rejected(SdJwtRejection.IssuerMismatch)
         }
-        val issuerKey = keyResolver.resolve(issuer, issuerJwt.header.keyID)
-            ?: return SdJwtVerification.Rejected(SdJwtRejection.UnknownIssuerKey)
-        val issuerVerifier = verifierFor(issuerKey, issuerAlgorithm)
-            ?: return SdJwtVerification.Rejected(SdJwtRejection.UnsupportedAlgorithm)
-        val issuerSignatureValid = try {
-            issuerJwt.verify(issuerVerifier)
-        } catch (_: Exception) {
-            false
+        val candidateKeys = if (issuerJwt.header.keyID != null) {
+            listOfNotNull(keyResolver.resolve(issuer, issuerJwt.header.keyID, issuerAlgorithm))
+        } else {
+            keyResolver.resolveAll(issuer, issuerAlgorithm)
+        }
+        if (candidateKeys.isEmpty()) {
+            return SdJwtVerification.Rejected(SdJwtRejection.UnknownIssuerKey)
+        }
+        val issuerSignatureValid = candidateKeys.any { candidate ->
+            val verifier = verifierFor(candidate, issuerAlgorithm) ?: return@any false
+            try {
+                issuerJwt.verify(verifier)
+            } catch (_: Exception) {
+                false
+            }
         }
         if (!issuerSignatureValid) {
             return SdJwtVerification.Rejected(SdJwtRejection.IssuerSignatureInvalid)
@@ -225,14 +235,14 @@ internal class SdJwtVerifier(
         nowSeconds: Long,
         skewSeconds: Long,
     ): SdJwtRejection? {
-        val jwt = try {
-            SignedJWT.parse(keyBindingJwt)
+        val jws = try {
+            JWSObject.parse(keyBindingJwt)
         } catch (_: Exception) {
             return SdJwtRejection.Malformed
         }
-        val algorithm = jwt.header.algorithm
+        val algorithm = jws.header.algorithm
         if (algorithm !in ALLOWED_ALGORITHMS) return SdJwtRejection.UnsupportedAlgorithm
-        val keyType = jwt.header.type?.type
+        val keyType = jws.header.type?.type
         if (keyType != null && keyType != KEY_BINDING_TYPE) return SdJwtRejection.Malformed
 
         val holderKey = claims[CNF]?.jsonObject?.get(JWK_FIELD)?.let { element ->
@@ -246,28 +256,35 @@ internal class SdJwtVerifier(
         val verifier = verifierFor(holderKey, algorithm)
             ?: return SdJwtRejection.UnsupportedAlgorithm
         val signatureValid = try {
-            jwt.verify(verifier)
+            jws.verify(verifier)
         } catch (_: Exception) {
             false
         }
         if (!signatureValid) return SdJwtRejection.KeyBindingSignatureInvalid
 
+        val payload = try {
+            Json.parseToJsonElement(jws.payload.toString()).jsonObject
+        } catch (_: Exception) {
+            return SdJwtRejection.Malformed
+        }
+
         val expectedHash = sha256Base64Url(presentationWithoutKeyBinding)
-        if (jwt.jwtClaimsSet.getStringClaim(SD_HASH) != expectedHash) {
+        if (payload.stringClaim(SD_HASH) != expectedHash) {
             return SdJwtRejection.KeyBindingHashMismatch
         }
-        if (jwt.jwtClaimsSet.getStringClaim(NONCE) != expectedNonce) {
+        if (payload.stringClaim(NONCE) != expectedNonce) {
             return SdJwtRejection.NonceMismatch
         }
-        val audiences = try {
-            jwt.jwtClaimsSet.getAudience().orEmpty()
-        } catch (_: Exception) {
-            emptyList()
+        val audiences = when (val aud = payload["aud"]) {
+            is JsonPrimitive -> listOfNotNull(aud.contentOrNull)
+            is JsonArray -> aud.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            else -> emptyList()
         }
         if (expectedAudiences.isNotEmpty() && audiences.none { it in expectedAudiences }) {
             return SdJwtRejection.AudienceMismatch
         }
-        val issuedAt = jwt.jwtClaimsSet.issueTime?.toInstant()?.epochSecond
+        val issuedAt = payload.stringClaim(IAT)?.toLongOrNull()
+            ?: payload.longClaim(IAT)
             ?: return SdJwtRejection.Malformed
         if (issuedAt > nowSeconds + skewSeconds) return SdJwtRejection.NotYetValid
         if (abs(nowSeconds - issuedAt) > keyBindingMaxAge.inWholeSeconds + skewSeconds) {
@@ -280,6 +297,7 @@ internal class SdJwtVerifier(
         when {
             key is ECKey && algorithm.name.startsWith("ES") -> ECDSAVerifier(key.toECKey())
             key is RSAKey && algorithm.name.startsWith("RS") -> RSASSAVerifier(key.toRSAKey())
+            key is OctetKeyPair && algorithm == JWSAlgorithm.EdDSA -> Ed25519Verifier(key.toOctetKeyPair())
             else -> null
         }
     } catch (_: Exception) {
@@ -335,6 +353,7 @@ internal class SdJwtVerifier(
             JWSAlgorithm.RS256,
             JWSAlgorithm.RS384,
             JWSAlgorithm.RS512,
+            JWSAlgorithm.EdDSA,
         )
 
         val RESERVED_CLAIMS: Set<String> = setOf(SD_DIGESTS, SD_ALG)

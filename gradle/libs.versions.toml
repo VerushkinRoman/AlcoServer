@@ -8,7 +8,8 @@ shadow = "9.6.1"
 logbackClassic = "1.6.8"
 playIntegrity = "v1-rev20250828-2.0.0"
 dateTime = "0.8.0"
-nimbusJoseJwt = "10.11"
+nimbusJoseJwt = "10.11.1"
+tink = "1.24.0"
 
 [libraries]
 firebase-admin = { module = "com.google.firebase:firebase-admin", version.ref = "firebaseAdmin" }
@@ -30,6 +31,7 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 google-play-integrity = { module = "com.google.apis:google-api-services-playintegrity", version.ref = "playIntegrity" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "dateTime" }
 nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbusJoseJwt" }
+tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 

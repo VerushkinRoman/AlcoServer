@@ -16,6 +16,7 @@ internal data class StoredPasskey(
     val transports: List<String>,
     val createdAt: Instant,
     val lastUsedAt: Instant? = null,
+    val deviceName: String? = null,
 )
 
 internal interface PasskeyStore {
@@ -50,16 +51,16 @@ internal class FirestorePasskeyStore(
     private val firestore: Firestore by lazy(firestoreProvider)
 
     override fun save(passkey: StoredPasskey) {
-        firestore.collection(COLLECTION).document(passkey.credentialId).set(
-            mapOf(
-                FIELD_UID to passkey.uid,
-                FIELD_ALGORITHM to passkey.algorithm,
-                FIELD_PUBLIC_KEY to encode(passkey.publicKeyEncoded),
-                FIELD_SIGN_COUNT to passkey.signCount,
-                FIELD_TRANSPORTS to passkey.transports,
-                FIELD_CREATED_AT to passkey.createdAt.toEpochMilli(),
-            )
-        ).get()
+        val data = mutableMapOf<String, Any?>(
+            FIELD_UID to passkey.uid,
+            FIELD_ALGORITHM to passkey.algorithm,
+            FIELD_PUBLIC_KEY to encode(passkey.publicKeyEncoded),
+            FIELD_SIGN_COUNT to passkey.signCount,
+            FIELD_TRANSPORTS to passkey.transports,
+            FIELD_CREATED_AT to passkey.createdAt.toEpochMilli(),
+        )
+        passkey.deviceName?.let { data[FIELD_DEVICE_NAME] = it }
+        firestore.collection(COLLECTION).document(passkey.credentialId).set(data).get()
     }
 
     override fun find(credentialId: String): StoredPasskey? = try {
@@ -122,6 +123,7 @@ internal class FirestorePasskeyStore(
             transports = transports,
             createdAt = Instant.ofEpochMilli(getLong(FIELD_CREATED_AT) ?: 0L),
             lastUsedAt = getLong(FIELD_LAST_USED_AT)?.let(Instant::ofEpochMilli),
+            deviceName = getString(FIELD_DEVICE_NAME),
         )
     } catch (e: Exception) {
         logger.warn("Malformed passkey document: {}", credentialId, e)
@@ -142,6 +144,7 @@ internal class FirestorePasskeyStore(
         const val FIELD_TRANSPORTS = "transports"
         const val FIELD_CREATED_AT = "createdAt"
         const val FIELD_LAST_USED_AT = "lastUsedAt"
+        const val FIELD_DEVICE_NAME = "deviceName"
         const val LIST_LIMIT = 20
     }
 }

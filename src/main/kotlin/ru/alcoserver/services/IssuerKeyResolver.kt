@@ -1,5 +1,6 @@
 package ru.alcoserver.services
 
+import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.jwk.JWK
 import com.nimbusds.jose.jwk.JWKSet
 import io.ktor.client.HttpClient
@@ -20,7 +21,14 @@ import kotlin.time.Duration.Companion.seconds
  * в этом случае не проверяется «на доверии» и credential отклоняется.
  */
 internal interface IssuerKeyResolver {
-    suspend fun resolve(issuer: String, keyId: String?): JWK?
+    suspend fun resolve(issuer: String, keyId: String?, algorithm: JWSAlgorithm? = null): JWK?
+
+    /**
+     * Все ключи issuer'а (для случаев, когда документ подписан без `kid` и нужно
+     * перебрать ключи, пока подпись не совпадёт).
+     */
+    suspend fun resolveAll(issuer: String, algorithm: JWSAlgorithm? = null): List<JWK> =
+        listOfNotNull(resolve(issuer, null, algorithm))
 }
 
 /** Доверенный issuer и адрес его JWKS. */
@@ -49,10 +57,10 @@ internal class HttpIssuerKeyResolver(
     private val mutex = Mutex()
     private val cache = mutableMapOf<String, CachedKeySet>()
 
-    override suspend fun resolve(issuer: String, keyId: String?): JWK? {
+    override suspend fun resolve(issuer: String, keyId: String?, algorithm: JWSAlgorithm?): JWK? {
         val source = sourcesByIssuer[issuer] ?: return null
         val cached = mutex.withLock { cache[source.issuer] }
-        val fromCache = cached?.keys?.getKeyByKeyId(keyId)
+        val fromCache = cached?.keys?.let { selectKey(it, keyId, algorithm) }
         if (fromCache != null && !cached.isExpired()) return fromCache
 
         // Кэш пуст, ключ неизвестен или набор устарел: обновляем, но не чаще, чем разрешено.
@@ -62,7 +70,38 @@ internal class HttpIssuerKeyResolver(
             if (current != null && !current.canRefresh()) return@withLock current
             fetch(source)?.also { cache[source.issuer] = it }
         } ?: return null
-        return refreshed.keys.getKeyByKeyId(keyId) ?: refreshed.keys.keys.singleOrNull()
+        return selectKey(refreshed.keys, keyId, algorithm) ?: refreshed.keys.keys.singleOrNull()
+    }
+
+    override suspend fun resolveAll(issuer: String, algorithm: JWSAlgorithm?): List<JWK> {
+        val source = sourcesByIssuer[issuer] ?: return emptyList()
+        val cached = mutex.withLock { cache[source.issuer] }
+        val current = cached?.takeIf { !it.isExpired() } ?: run {
+            if (cached != null && !cached.canRefresh()) return emptyList()
+            mutex.withLock {
+                val cur = cache[source.issuer]
+                if (cur != null && !cur.canRefresh()) return@withLock cur
+                fetch(source)?.also { cache[source.issuer] = it }
+            }
+        }
+        val set = current?.keys ?: return emptyList()
+        return set.keys.filter { jwk ->
+            (algorithm == null || jwk.algorithm?.name == algorithm.name) &&
+                (jwk.keyUse == null || jwk.keyUse.value == "sig")
+        }.ifEmpty { set.keys.toList() }
+    }
+
+    /**
+     * Выбирает ключ issuer'а: по `kid`, если он задан; иначе — первый ключ с подходящим
+     * алгоритмом и `use=sig` (Google публикует ключи без `kid`).
+     */
+    private fun selectKey(set: JWKSet, keyId: String?, algorithm: JWSAlgorithm?): JWK? {
+        if (keyId != null) return set.getKeyByKeyId(keyId)
+        val candidates = set.keys.filter { jwk ->
+            (algorithm == null || jwk.algorithm?.name == algorithm.name) &&
+                (jwk.keyUse == null || jwk.keyUse.value == "sig")
+        }
+        return candidates.firstOrNull()
     }
 
     private suspend fun fetch(source: TrustedIssuerKeySource): CachedKeySet? = try {
