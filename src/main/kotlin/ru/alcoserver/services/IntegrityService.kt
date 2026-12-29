@@ -1,6 +1,6 @@
 package ru.alcoserver.services
 
-import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport
+import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import com.google.api.services.playintegrity.v1.PlayIntegrity
 import com.google.api.services.playintegrity.v1.model.DecodeIntegrityTokenRequest
@@ -32,7 +32,7 @@ class IntegrityService(
 
     private fun initializePlayIntegrity(): PlayIntegrity {
         return try {
-            val httpTransport = GoogleNetHttpTransport.newTrustedTransport()
+            val httpTransport = NetHttpTransport()
             val jsonFactory = GsonFactory.getDefaultInstance()
 
             val configFile = File(AppConfig.firebaseConfigPath)
