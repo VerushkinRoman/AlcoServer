@@ -9,17 +9,11 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import org.slf4j.LoggerFactory
-import ru.alcoserver.models.PasskeyAuthenticationOptionsResponse
-import ru.alcoserver.models.PasskeyAuthenticationResponse
 import ru.alcoserver.models.PasskeyAuthenticationVerifyRequest
 import ru.alcoserver.models.PasskeyErrorResponse
 import ru.alcoserver.models.PasskeyFailureCode
-import ru.alcoserver.models.PasskeyListResponse
-import ru.alcoserver.models.PasskeyRegistrationOptionsResponse
-import ru.alcoserver.models.PasskeyRegistrationResponse
 import ru.alcoserver.models.PasskeyRegistrationVerifyRequest
 import ru.alcoserver.models.PasskeyRevokeRequest
-import ru.alcoserver.models.PasskeyRevokeResponse
 import ru.alcoserver.routes.APIConstants.API_PATH
 import ru.alcoserver.services.PasskeyOutcome
 import ru.alcoserver.services.PasskeyService
@@ -50,17 +44,19 @@ internal fun Route.passkeyRoute(
         post(REGISTRATION_OPTIONS_PATH) {
             val uid = verifyIdTokenUid(call.request.headers[HttpHeaders.Authorization])
             if (uid == null) {
-                call.respond(HttpStatusCode.Unauthorized, PasskeyErrorResponse(
-                    error = "Sign-in required",
-                    code = PasskeyFailureCode.Unauthorized.value,
-                ))
+                call.respond(
+                    HttpStatusCode.Unauthorized, PasskeyErrorResponse(
+                        error = "Sign-in required",
+                        code = PasskeyFailureCode.Unauthorized.value,
+                    )
+                )
                 return@post
             }
             logger.info("Passkey registration options requested")
             when (val outcome = service.registrationOptions(uid)) {
                 is PasskeyOutcome.Success -> call.respond(
                     HttpStatusCode.OK,
-                    outcome.value as PasskeyRegistrationOptionsResponse,
+                    outcome.value,
                 )
 
                 is PasskeyOutcome.Failure -> call.respond(
@@ -73,19 +69,23 @@ internal fun Route.passkeyRoute(
         post(REGISTER_PATH) {
             val uid = verifyIdTokenUid(call.request.headers[HttpHeaders.Authorization])
             if (uid == null) {
-                call.respond(HttpStatusCode.Unauthorized, PasskeyErrorResponse(
-                    error = "Sign-in required",
-                    code = PasskeyFailureCode.Unauthorized.value,
-                ))
+                call.respond(
+                    HttpStatusCode.Unauthorized, PasskeyErrorResponse(
+                        error = "Sign-in required",
+                        code = PasskeyFailureCode.Unauthorized.value,
+                    )
+                )
                 return@post
             }
             val request = try {
                 call.receive<PasskeyRegistrationVerifyRequest>()
             } catch (_: Exception) {
-                call.respond(HttpStatusCode.BadRequest, PasskeyErrorResponse(
-                    error = "Invalid request body",
-                    code = PasskeyFailureCode.InvalidRequest.value,
-                ))
+                call.respond(
+                    HttpStatusCode.BadRequest, PasskeyErrorResponse(
+                        error = "Invalid request body",
+                        code = PasskeyFailureCode.InvalidRequest.value,
+                    )
+                )
                 return@post
             }
             when (val outcome = service.verifyRegistration(uid, request)) {
@@ -93,7 +93,7 @@ internal fun Route.passkeyRoute(
                     logger.info("Passkey registered")
                     call.respond(
                         HttpStatusCode.OK,
-                        outcome.value as PasskeyRegistrationResponse,
+                        outcome.value,
                     )
                 }
 
@@ -109,7 +109,7 @@ internal fun Route.passkeyRoute(
             when (val outcome = service.authenticationOptions()) {
                 is PasskeyOutcome.Success -> call.respond(
                     HttpStatusCode.OK,
-                    outcome.value as PasskeyAuthenticationOptionsResponse,
+                    outcome.value,
                 )
 
                 is PasskeyOutcome.Failure -> call.respond(
@@ -123,10 +123,12 @@ internal fun Route.passkeyRoute(
             val request = try {
                 call.receive<PasskeyAuthenticationVerifyRequest>()
             } catch (_: Exception) {
-                call.respond(HttpStatusCode.BadRequest, PasskeyErrorResponse(
-                    error = "Invalid request body",
-                    code = PasskeyFailureCode.InvalidRequest.value,
-                ))
+                call.respond(
+                    HttpStatusCode.BadRequest, PasskeyErrorResponse(
+                        error = "Invalid request body",
+                        code = PasskeyFailureCode.InvalidRequest.value,
+                    )
+                )
                 return@post
             }
             when (val outcome = service.verifyAuthentication(request)) {
@@ -134,7 +136,7 @@ internal fun Route.passkeyRoute(
                     logger.info("Passkey authentication accepted")
                     call.respond(
                         HttpStatusCode.OK,
-                        outcome.value as PasskeyAuthenticationResponse,
+                        outcome.value,
                     )
                 }
 
@@ -148,16 +150,18 @@ internal fun Route.passkeyRoute(
         get(CREDENTIALS_PATH) {
             val uid = verifyIdTokenUid(call.request.headers[HttpHeaders.Authorization])
             if (uid == null) {
-                call.respond(HttpStatusCode.Unauthorized, PasskeyErrorResponse(
-                    error = "Sign-in required",
-                    code = PasskeyFailureCode.Unauthorized.value,
-                ))
+                call.respond(
+                    HttpStatusCode.Unauthorized, PasskeyErrorResponse(
+                        error = "Sign-in required",
+                        code = PasskeyFailureCode.Unauthorized.value,
+                    )
+                )
                 return@get
             }
             when (val outcome = service.list(uid)) {
                 is PasskeyOutcome.Success -> call.respond(
                     HttpStatusCode.OK,
-                    outcome.value as PasskeyListResponse,
+                    outcome.value,
                 )
 
                 is PasskeyOutcome.Failure -> call.respond(
@@ -170,19 +174,23 @@ internal fun Route.passkeyRoute(
         post(REVOKE_PATH) {
             val uid = verifyIdTokenUid(call.request.headers[HttpHeaders.Authorization])
             if (uid == null) {
-                call.respond(HttpStatusCode.Unauthorized, PasskeyErrorResponse(
-                    error = "Sign-in required",
-                    code = PasskeyFailureCode.Unauthorized.value,
-                ))
+                call.respond(
+                    HttpStatusCode.Unauthorized, PasskeyErrorResponse(
+                        error = "Sign-in required",
+                        code = PasskeyFailureCode.Unauthorized.value,
+                    )
+                )
                 return@post
             }
             val request = try {
                 call.receive<PasskeyRevokeRequest>()
             } catch (_: Exception) {
-                call.respond(HttpStatusCode.BadRequest, PasskeyErrorResponse(
-                    error = "Invalid request body",
-                    code = PasskeyFailureCode.InvalidRequest.value,
-                ))
+                call.respond(
+                    HttpStatusCode.BadRequest, PasskeyErrorResponse(
+                        error = "Invalid request body",
+                        code = PasskeyFailureCode.InvalidRequest.value,
+                    )
+                )
                 return@post
             }
             when (val outcome = service.revoke(uid, request)) {
@@ -190,7 +198,7 @@ internal fun Route.passkeyRoute(
                     logger.info("Passkey revoked")
                     call.respond(
                         HttpStatusCode.OK,
-                        outcome.value as PasskeyRevokeResponse,
+                        outcome.value,
                     )
                 }
 
