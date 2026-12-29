@@ -63,15 +63,12 @@ internal class FirestorePasskeyStore(
         firestore.collection(COLLECTION).document(passkey.credentialId).set(data).get()
     }
 
-    override fun find(credentialId: String): StoredPasskey? = try {
+    override fun find(credentialId: String): StoredPasskey? {
         val snapshot = firestore.collection(COLLECTION).document(credentialId).get().get()
-        snapshot.toPasskey(credentialId)
-    } catch (e: Exception) {
-        logger.warn("Failed to read a passkey", e)
-        null
+        return snapshot.toPasskey(credentialId)
     }
 
-    override fun listByUid(uid: String): List<StoredPasskey> = try {
+    override fun listByUid(uid: String): List<StoredPasskey> =
         firestore.collection(COLLECTION)
             .whereEqualTo(FIELD_UID, uid)
             .limit(LIST_LIMIT)
@@ -79,10 +76,6 @@ internal class FirestorePasskeyStore(
             .get()
             .documents
             .mapNotNull { snapshot -> snapshot.toPasskey(snapshot.id) }
-    } catch (e: Exception) {
-        logger.warn("Failed to list passkeys", e)
-        emptyList()
-    }
 
     override fun delete(credentialId: String, uid: String): Boolean {
         val document = firestore.collection(COLLECTION).document(credentialId)

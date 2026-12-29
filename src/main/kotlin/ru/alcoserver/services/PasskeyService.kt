@@ -54,7 +54,12 @@ internal class PasskeyService(
 
     fun registrationOptions(uid: String): PasskeyOutcome<PasskeyRegistrationOptionsResponse> {
         if (!enabled || rpId.isBlank()) return PasskeyOutcome.Failure(PasskeyFailureCode.Disabled)
-        val existing = store.listByUid(uid)
+        val existing = try {
+            store.listByUid(uid)
+        } catch (e: Exception) {
+            logger.error("Failed to list passkeys", e)
+            return PasskeyOutcome.Failure(PasskeyFailureCode.AccountLookupFailed)
+        }
         val challenge = challengeStore.issue(PasskeyChallengeStore.Purpose.Registration, uid)
             ?: return PasskeyOutcome.Failure(PasskeyFailureCode.InvalidRequest, "challenge limit")
         val account = accounts.account(uid) ?: PasskeyAccount(uid = uid, email = null, displayName = null)
@@ -152,7 +157,8 @@ internal class PasskeyService(
             return PasskeyOutcome.Failure(PasskeyFailureCode.InvalidRequest)
         }
 
-        var unknownCredential = false
+        return try {
+            var unknownCredential = false
         val assertion = when (
             val result = verifier.verifyAssertion(
                 responseJson = request.credentialJson,
@@ -206,12 +212,16 @@ internal class PasskeyService(
             logger.error("Failed to mint a sign-in token for a passkey", e)
             return PasskeyOutcome.Failure(PasskeyFailureCode.AccountLookupFailed)
         }
-        return PasskeyOutcome.Success(
+        PasskeyOutcome.Success(
             PasskeyAuthenticationResponse(
                 customToken = token,
                 passkeyId = passkey.credentialId,
             )
         )
+        } catch (e: Exception) {
+            logger.error("Failed to read a passkey", e)
+            PasskeyOutcome.Failure(PasskeyFailureCode.AccountLookupFailed)
+        }
     }
 
     /** Ключи аккаунта для управления ими в настройках: новые сверху. */
