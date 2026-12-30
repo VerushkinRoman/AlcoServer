@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktor)
     alias(libs.plugins.shadow)
+    alias(libs.plugins.sqldelight)
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.compose.multiplatform) apply false
+    alias(libs.plugins.compose.compiler) apply false
     application
 }
 
@@ -11,14 +15,24 @@ version = "1.0.0"
 
 application {
     mainClass.set("ru.alcoserver.ApplicationKt")
-    applicationDefaultJvmArgs = listOf("-Xmx512m")
+    applicationDefaultJvmArgs = listOf("-Xmx512m", "--enable-native-access=ALL-UNNAMED")
 }
 
 repositories {
     mavenCentral()
 }
 
+sqldelight {
+    databases {
+        create("OptimizerDatabase") {
+            packageName.set("ru.alcoserver.optimizer.db")
+        }
+    }
+}
+
 dependencies {
+    implementation(project(":optimizer-api"))
+
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
@@ -48,11 +62,45 @@ dependencies {
 
     implementation(libs.kotlinx.datetime)
 
+    implementation(libs.sqldelight.runtime)
+    implementation(libs.sqldelight.sqlite.driver)
+    implementation(libs.multiplatformSettings.noArgs)
+
     testImplementation(kotlin("test"))
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.mock)
 }
 
+tasks.withType<Test>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.shadowJar {
+    manifest {
+        attributes["Enable-Native-Access"] = "ALL-UNNAMED"
+    }
+}
+
 tasks.build {
     dependsOn(tasks.shadowJar)
+}
+
+// Копирование wasm-бандла веб-интерфейса в ресурсы сервера admin/app/.
+val copyOptimizerWeb = tasks.register<Copy>("copyOptimizerWeb") {
+    dependsOn(":optimizer-web:wasmJsBrowserDistribution")
+    val target = layout.projectDirectory.dir("src/main/resources/admin/app")
+    doFirst {
+        delete(target)
+    }
+    from(project(":optimizer-web").layout.buildDirectory.dir("dist/wasmJs/productionExecutable"))
+    into(target)
+}
+
+tasks.named<ProcessResources>("processResources") {
+    dependsOn(copyOptimizerWeb)
 }

@@ -1,0 +1,116 @@
+CREATE TABLE scan_object (
+    path TEXT NOT NULL PRIMARY KEY,
+    parent_path TEXT,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    priority INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX scan_object_status ON scan_object(status, priority);
+
+insertObject:
+INSERT OR IGNORE INTO scan_object(
+    path, parent_path, name, kind, priority, status, attempts, last_error, updated_at
+) VALUES (?, ?, ?, ?, ?, 'pending', 0, NULL, ?);
+
+nextPending:
+SELECT * FROM scan_object
+WHERE status = 'pending' AND kind = 'document'
+ORDER BY priority ASC, path ASC
+LIMIT :limit;
+
+nextPendingCollection:
+SELECT * FROM scan_object
+WHERE status = 'pending' AND kind = 'collection'
+ORDER BY priority ASC, path ASC
+LIMIT 1;
+
+nextFailed:
+SELECT * FROM scan_object
+WHERE status = 'failed' AND kind = 'document'
+ORDER BY priority ASC, path ASC
+LIMIT :limit;
+
+markDone:
+UPDATE scan_object
+SET status = 'done', attempts = attempts + 1, last_error = NULL, updated_at = :updatedAt
+WHERE path = :path;
+
+markCollectionDone:
+UPDATE scan_object
+SET status = 'done', updated_at = :updatedAt
+WHERE path = :path;
+
+markFailed:
+UPDATE scan_object
+SET status = 'failed', attempts = :attempts, last_error = :error, updated_at = :updatedAt
+WHERE path = :path;
+
+resetFailedToPending:
+UPDATE scan_object SET status = 'pending', attempts = 0 WHERE status = 'failed';
+
+countByStatus:
+SELECT status, COUNT(*) AS count FROM scan_object
+WHERE kind = 'document'
+GROUP BY status;
+
+countDocuments:
+SELECT COUNT(*) FROM scan_object WHERE kind = 'document';
+
+countObjects:
+SELECT COUNT(*) FROM scan_object;
+
+countCollections:
+SELECT COUNT(*) FROM scan_object WHERE kind = 'collection';
+
+countCollectionsByStatus:
+SELECT status, COUNT(*) AS count FROM scan_object
+WHERE kind = 'collection'
+GROUP BY status;
+
+allObjectPaths:
+SELECT path FROM scan_object;
+
+deleteObject:
+DELETE FROM scan_object WHERE path = :path;
+
+countCalendars:
+SELECT COUNT(*) FROM scan_object WHERE kind = 'document' AND name = 'Dates';
+
+countCalendarsByStatus:
+SELECT status, COUNT(*) AS count FROM scan_object
+WHERE kind = 'document' AND name = 'Dates'
+GROUP BY status;
+
+deleteSubtree:
+DELETE FROM scan_object WHERE path = :path OR substr(path, 1, length(:path) + 1) = :path || '/';
+
+deleteAllObjects:
+DELETE FROM scan_object;
+
+resetCollectionsToPending:
+UPDATE scan_object SET status = 'pending', attempts = 0, last_error = NULL, updated_at = :updatedAt WHERE kind = 'collection';
+
+markStaleCalendarsPending:
+UPDATE scan_object
+SET status = 'pending', attempts = 0, last_error = NULL
+WHERE path IN (
+    SELECT path FROM scan_object
+    WHERE kind = 'document' AND name = 'Dates' AND status = 'done' AND updated_at < :threshold
+    ORDER BY updated_at ASC
+    LIMIT :limit
+);
+
+markAllCalendarsPending:
+UPDATE scan_object
+SET status = 'pending', attempts = 0, last_error = NULL
+WHERE kind = 'document' AND name = 'Dates';
+
+markAllDocumentsPending:
+UPDATE scan_object
+SET status = 'pending', attempts = 0, last_error = NULL
+WHERE kind = 'document';

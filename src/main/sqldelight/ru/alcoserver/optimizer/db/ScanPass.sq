@@ -1,0 +1,44 @@
+CREATE TABLE scan_pass (
+    id INTEGER NOT NULL PRIMARY KEY,
+    status TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    manifest_at INTEGER,
+    finished_at INTEGER,
+    reads_used INTEGER NOT NULL DEFAULT 0,
+    reads_day INTEGER NOT NULL,
+    reads_today INTEGER NOT NULL DEFAULT 0,
+    stop_reason TEXT,
+    max_reads INTEGER NOT NULL DEFAULT 0
+);
+
+openPass:
+INSERT OR REPLACE INTO scan_pass(
+    id, status, started_at, manifest_at, finished_at, reads_used, reads_day, reads_today, stop_reason, max_reads
+) VALUES (1, 'running', :startedAt, NULL, NULL, :readsToday, :readsDay, :readsToday, NULL, :maxReads);
+
+currentPass:
+SELECT * FROM scan_pass WHERE id = 1;
+
+markManifestReady:
+UPDATE scan_pass SET manifest_at = :manifestAt, status = 'manifest' WHERE id = 1;
+
+markRunning:
+UPDATE scan_pass SET status = 'running' WHERE id = 1;
+
+pausePass:
+UPDATE scan_pass SET status = 'paused', stop_reason = NULL WHERE id = 1;
+
+resumePass:
+UPDATE scan_pass SET status = 'running', finished_at = NULL, stop_reason = NULL WHERE id = 1;
+
+updateReads:
+UPDATE scan_pass SET reads_used = :readsUsed, reads_today = :readsToday WHERE id = 1;
+
+updateMaxReads:
+UPDATE scan_pass SET max_reads = :maxReads WHERE id = 1;
+
+finishPass:
+UPDATE scan_pass SET status = :status, finished_at = :finishedAt, stop_reason = :stopReason WHERE id = 1;
+
+deletePass:
+DELETE FROM scan_pass;

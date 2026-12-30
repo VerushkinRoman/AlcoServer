@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service - Alco Calendar</title>
+    <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            align-items: flex-start;
+            justify-content: center;
+        }
+        #terms-page {
+            width: 100%;
+            max-width: 720px;
+            padding: 40px 20px 60px;
+        }
+        .terms-header {
+            margin-bottom: 32px;
+        }
+        .terms-header h1 {
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+        .terms-header .effective-date {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 8px;
+        }
+        .terms-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px 32px;
+            margin-bottom: 16px;
+        }
+        .terms-card h2 {
+            font-size: 18px;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+        .terms-card p,
+        .terms-card li {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+        .terms-card p {
+            margin-bottom: 12px;
+        }
+        .terms-card p:last-child {
+            margin-bottom: 0;
+        }
+        .terms-card ul {
+            padding-left: 20px;
+            margin-bottom: 12px;
+        }
+        .terms-card li {
+            margin-bottom: 6px;
+        }
+        .terms-card a {
+            color: var(--primary);
+            text-decoration: none;
+        }
+        .terms-card a:hover {
+            text-decoration: underline;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 24px;
+            color: var(--text-secondary);
+            font-size: 14px;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .back-link:hover {
+            color: var(--primary);
+        }
+
+        @media (max-width: 480px) {
+            #terms-page {
+                padding: 24px 12px 40px;
+            }
+            .terms-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button id="lang-toggle" class="lang-toggle">EN</button>
+
+    <div id="terms-page">
+        <a href="index.html" class="back-link" data-i18n="back_link">← Back</a>
+
+        <div class="terms-header">
+            <h1 data-i18n="terms_title">Terms of Service</h1>
+            <p class="effective-date" data-i18n="terms_effective">Effective date: 2026-05-20</p>
+        </div>
+
+        <div class="terms-card">
+            <p data-i18n="terms_intro">These Terms of Service (the "Terms") govern the use of the mobile application "Alco Calendar" (the "App"), provided by Roman Verushkin (the "Service Provider", "we", "us"). By downloading, installing, or using the App, you (the "User", "you") agree to these Terms. If you do not agree with them, please do not use the App.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_1_h">Description of the Service</h2>
+            <p data-i18n="terms_1">The "Alco Calendar" App allows you to keep a personal calendar of alcohol consumption, as well as to share your status with friends and view their status (the "Friends" feature). The App is provided "as is" and may contain advertising.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_2_h">Right to Use</h2>
+            <p data-i18n="terms_2">You may use the App only for personal, non-commercial purposes and in compliance with the laws of your country. You agree not to use the App in any way that may harm the Service Provider, other users, or third parties.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_3_h">Account and Data</h2>
+            <p data-i18n="terms_3">To use certain features (e.g., friend synchronization), you may need to sign in with Google. You are responsible for keeping access to your account secure. The collection, use, and deletion of your data are described in the <a href="privacy.html">Privacy Policy</a>.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_4_h">The "Friends" Feature and User Conduct</h2>
+            <p data-i18n="terms_4">You agree not to publish through the App any content that is unlawful, offensive, misleading, or infringes the rights of third parties. You retain full control over your connections and may remove friends or block users at any time through the App's settings. We reserve the right to restrict access to the "Friends" feature in the event of a violation of these Terms.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_5_h">Paid Features and Donations</h2>
+            <p data-i18n="terms_5">The App may offer voluntary donations and/or paid features. All payments are processed through the Google Play platform in accordance with its rules. Unless otherwise required by applicable law or Google Play rules, voluntary donations are non-refundable. Refund terms are governed by Google Play rules.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_6_h">Advertising</h2>
+            <p data-i18n="terms_6">The App may display advertising from third-party ad networks. We are not responsible for the content of advertising materials or for the actions of advertisers.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_7_h">Intellectual Property</h2>
+            <p data-i18n="terms_7">All rights to the App, its design, text, and other materials belong to the Service Provider or are used on a lawful basis. You may not copy, modify, distribute, or create derivative products based on the App without our prior written consent.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_8_h">Disclaimer of Warranties</h2>
+            <p data-i18n="terms_8">The App is provided "as is" and "as available". We do not guarantee uninterrupted operation of the App and are not liable for any damage arising from the use or inability to use the App, to the maximum extent permitted by applicable law. The App is not a medical or advisory service; any decisions related to alcohol consumption are made by you independently and at your own responsibility.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_9_h">Limitation of Liability</h2>
+            <p data-i18n="terms_9">To the maximum extent permitted by law, the Service Provider is not liable for indirect, incidental, or punitive damages, or for lost profits, arising in connection with the use of the App.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_10_h">Termination of Access</h2>
+            <p data-i18n="terms_10">We reserve the right to suspend or terminate access to the App (in whole or in part) in the event of your violation of these Terms or applicable law. You may stop using the App at any time by deleting it.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_11_h">Changes to the Terms</h2>
+            <p data-i18n="terms_11">We may update these Terms from time to time. The new version takes effect upon its publication at the address below. Continued use of the App constitutes acceptance of the updated Terms. We recommend checking this page regularly.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_12_h">Governing Law</h2>
+            <p data-i18n="terms_12">These Terms are governed by the laws of the Russian Federation, unless otherwise required by mandatory provisions of the laws of your country of residence.</p>
+        </div>
+
+        <div class="terms-card">
+            <h2 data-i18n="terms_13_h">Contact</h2>
+            <p data-i18n="terms_13">For questions related to these Terms, you may contact the Service Provider by email: <a href="mailto:verushkinroman@gmail.com">verushkinroman@gmail.com</a>.</p>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initI18n();
+        });
+    </script>
+</body>
+</html>

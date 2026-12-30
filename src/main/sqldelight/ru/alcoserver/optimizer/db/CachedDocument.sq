@@ -1,0 +1,26 @@
+CREATE TABLE cached_document (
+    path TEXT NOT NULL PRIMARY KEY,
+    payload TEXT,
+    size_bytes INTEGER NOT NULL DEFAULT 0,
+    payload_skipped INTEGER NOT NULL DEFAULT 0,
+    cached_at INTEGER NOT NULL
+);
+
+upsertDocument:
+INSERT OR REPLACE INTO cached_document(path, payload, size_bytes, payload_skipped, cached_at)
+VALUES (?, ?, ?, ?, ?);
+
+documentByPath:
+SELECT * FROM cached_document WHERE path = :path;
+
+documentsUnder:
+SELECT * FROM cached_document WHERE path = :path OR substr(path, 1, length(:path) + 1) = :path || '/';
+
+deleteDocumentByPath:
+DELETE FROM cached_document WHERE path = :path;
+
+deleteDocumentsUnder:
+DELETE FROM cached_document WHERE path = :path OR substr(path, 1, length(:path) + 1) = :path || '/';
+
+deleteAllDocuments:
+DELETE FROM cached_document;

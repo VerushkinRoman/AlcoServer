@@ -1,0 +1,33 @@
+CREATE TABLE logical_user (
+    id TEXT NOT NULL PRIMARY KEY,
+    uid TEXT,
+    email TEXT,
+    is_anonymous INTEGER NOT NULL,
+    has_legacy INTEGER NOT NULL,
+    has_new INTEGER NOT NULL
+);
+
+upsertLogicalUser:
+INSERT OR REPLACE INTO logical_user(id, uid, email, is_anonymous, has_legacy, has_new)
+VALUES (?, ?, ?, ?, ?, ?);
+
+allLogicalUsers:
+SELECT * FROM logical_user ORDER BY id;
+
+logicalUserById:
+SELECT * FROM logical_user WHERE id = :id;
+
+logicalUserByUid:
+SELECT * FROM logical_user WHERE uid = :uid;
+
+logicalUserByEmail:
+SELECT * FROM logical_user WHERE email = :email OR id = :email LIMIT 1;
+
+attachEmailToUid:
+UPDATE logical_user SET email = :email WHERE uid = :uid;
+
+deleteLogicalUser:
+DELETE FROM logical_user WHERE id = :id;
+
+deleteAllLogicalUsers:
+DELETE FROM logical_user;

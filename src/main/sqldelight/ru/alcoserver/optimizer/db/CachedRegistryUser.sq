@@ -1,0 +1,24 @@
+CREATE TABLE cached_registry_user (
+    email TEXT NOT NULL PRIMARY KEY,
+    uid TEXT,
+    nickname TEXT,
+    locale TEXT,
+    token TEXT,
+    donations REAL
+);
+
+upsertRegistryUser:
+INSERT OR REPLACE INTO cached_registry_user(email, uid, nickname, locale, token, donations)
+VALUES (?, ?, ?, ?, ?, ?);
+
+registryUserByEmail:
+SELECT * FROM cached_registry_user WHERE email = :email;
+
+setRegistryUid:
+UPDATE cached_registry_user SET uid = :uid WHERE email = :email;
+
+deleteRegistryUser:
+DELETE FROM cached_registry_user WHERE email = :email;
+
+deleteAllRegistryUsers:
+DELETE FROM cached_registry_user;

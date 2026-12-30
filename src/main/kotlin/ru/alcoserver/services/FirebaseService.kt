@@ -226,6 +226,16 @@ class FirebaseService {
     }.onFailure { logger.warn("ID token verification failed: ${it.message}") }
         .getOrNull()
 
+    /**
+     * Проверяет Firebase ID-токен и возвращает данные его владельца.
+     * `null` — токен просрочен, подделан или Admin SDK недоступен.
+     */
+    fun verifyIdToken(token: String?): com.google.firebase.auth.FirebaseToken? = runCatching {
+        val raw = token?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        FirebaseAuth.getInstance().verifyIdToken(raw)
+    }.onFailure { logger.warn("ID token verification failed: ${it.message}") }
+        .getOrNull()
+
     fun sendNotification(
         notificationDTO: NotificationDTO,
         data: Map<String, String> = emptyMap(),

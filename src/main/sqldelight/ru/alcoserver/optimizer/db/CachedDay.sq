@@ -1,0 +1,46 @@
+CREATE TABLE cached_day (
+    document_path TEXT NOT NULL,
+    logical_user_id TEXT NOT NULL,
+    day_key TEXT NOT NULL,
+    epoch_day INTEGER NOT NULL,
+    drink_type TEXT,
+    drinking_place TEXT,
+    source_priority INTEGER NOT NULL,
+    PRIMARY KEY (document_path, day_key)
+);
+
+CREATE INDEX cached_day_user ON cached_day(logical_user_id, epoch_day);
+
+insertDay:
+INSERT OR REPLACE INTO cached_day(
+    document_path, logical_user_id, day_key, epoch_day, drink_type, drinking_place, source_priority
+) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+daysForUser:
+SELECT * FROM cached_day WHERE logical_user_id = :logicalUserId ORDER BY epoch_day ASC;
+
+deleteDaysForDocument:
+DELETE FROM cached_day WHERE document_path = :documentPath;
+
+deleteDaysForUser:
+DELETE FROM cached_day WHERE logical_user_id = :logicalUserId;
+
+deleteDaysUnder:
+DELETE FROM cached_day WHERE document_path = :documentPath OR substr(document_path, 1, length(:documentPath) + 1) = :documentPath || '/';
+
+deleteAllDays:
+DELETE FROM cached_day;
+
+countDays:
+SELECT COUNT(*) FROM cached_day;
+
+userIdsWithDays:
+SELECT DISTINCT logical_user_id FROM cached_day;
+
+aggregateByUser:
+SELECT logical_user_id,
+       COUNT(*) AS total_days,
+       SUM(CASE WHEN drink_type IS NOT NULL AND drink_type != '' THEN 1 ELSE 0 END) AS drink_days,
+       MAX(CASE WHEN drink_type IS NOT NULL AND drink_type != '' THEN epoch_day ELSE NULL END) AS last_drink_day
+FROM cached_day
+GROUP BY logical_user_id;

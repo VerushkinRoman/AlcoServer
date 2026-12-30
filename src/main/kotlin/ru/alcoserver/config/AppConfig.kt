@@ -99,6 +99,24 @@ object AppConfig {
         300L
     )
 
+    /** Публичная конфигурация Firebase Web для сайта и страницы входа админки. */
+    val firebaseWeb: FirebaseWebConfig = FirebaseWebConfig(
+        apiKey = config.stringOrDefault("firebase-web.api-key", ""),
+        authDomain = config.stringOrDefault("firebase-web.auth-domain", ""),
+        projectId = config.stringOrDefault("firebase-web.project-id", ""),
+        storageBucket = config.stringOrDefault("firebase-web.storage-bucket", ""),
+        messagingSenderId = config.stringOrDefault("firebase-web.messaging-sender-id", ""),
+        appId = config.stringOrDefault("firebase-web.app-id", ""),
+        measurementId = config.stringOrDefault("firebase-web.measurement-id", ""),
+        appCheckSiteKey = config.stringOrDefault("firebase-web.app-check-site-key", ""),
+    )
+
+    /** Каталог данных оптимизатора на диске сервера (SQLite-кэш, бэкапы, uploads). */
+    val optimizerDataDir: Path = Paths.get(config.stringOrDefault("optimizer.data-dir", "optimizer"))
+
+    /** Внешний файл списка администраторов админки; перечитывается при каждой проверке. */
+    val optimizerAdminsFile: Path = Paths.get(config.stringOrDefault("optimizer.admins-file", "optimizer-admins.txt"))
+
     val yookassaShopId: String = config.getString("yookassa.shop-id")
     val yookassaSecretKey: String = config.getString("yookassa.secret-key")
     val yookassaClientPublicKey: String = config.getString("yookassa.client-public-key")
@@ -185,3 +203,15 @@ object AppConfig {
         return defaultPath.toString()
     }
 }
+
+/** Публичные параметры Firebase Web (не являются приватными ключами). */
+data class FirebaseWebConfig(
+    val apiKey: String,
+    val authDomain: String,
+    val projectId: String,
+    val storageBucket: String,
+    val messagingSenderId: String,
+    val appId: String,
+    val measurementId: String,
+    val appCheckSiteKey: String,
+)

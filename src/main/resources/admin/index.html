@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Алко Календарь - Обслуживание</title>
+    <link rel="icon" type="image/svg+xml" href="/admin/icon.svg">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #f5f5f5; color: #1a1a2e; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .card {
+            background: #fff; border-radius: 12px; padding: 32px 24px; width: 100%;
+            max-width: 420px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+        .logo { width: 96px; height: 96px; margin: 0 auto 16px; }
+        h1 { font-size: 22px; margin-bottom: 8px; }
+        .subtitle { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+        .google-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            width: 100%; padding: 12px 16px; border: 1px solid #dadce0; border-radius: 8px;
+            background: #fff; color: #3c4043; font-size: 15px; cursor: pointer;
+        }
+        .google-btn:hover { background: #f8f9fa; }
+        .error { color: #dc2626; font-size: 14px; margin-top: 16px; min-height: 20px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <img class="logo" src="/admin/icon.svg" alt="Alco Calendar">
+    <h1>Обслуживание базы</h1>
+    <p class="subtitle">Войдите через Google, чтобы открыть панель обслуживания</p>
+    <button id="google-signin-btn" class="google-btn">
+        <svg width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+            <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+            <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+            <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+        </svg>
+        Войти через Google
+    </button>
+    <p id="error" class="error"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/js/config.js"></script>
+<script>
+    firebase.initializeApp(firebaseConfig);
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const errorBox = document.getElementById('error');
+    const button = document.getElementById('google-signin-btn');
+
+    function showError(text) {
+        errorBox.textContent = text || '';
+    }
+
+    document.getElementById('google-signin-btn').addEventListener('click', function () {
+        showError('');
+        button.disabled = true;
+        firebase.auth().signInWithPopup(provider)
+            .then(function (result) {
+                return result.user.getIdToken();
+            })
+            .then(function (idToken) {
+                return fetch('/admin/api/auth/session', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ idToken: idToken })
+                });
+            })
+            .then(function (response) {
+                if (response.ok) {
+                    window.location.href = '/admin/app/';
+                    return;
+                }
+                if (response.status === 403) {
+                    showError('Этот аккаунт не является администратором');
+                } else if (response.status === 401) {
+                    showError('Не удалось подтвердить вход. Попробуйте ещё раз');
+                } else {
+                    showError('Ошибка входа (' + response.status + ')');
+                }
+            })
+            .catch(function (err) {
+                if (err && err.code === 'auth/network-request-failed') {
+                    showError('Нет связи с Firebase. Проверьте доступ к сети и повторите попытку.');
+                } else {
+                    showError('Не удалось войти: ' + (err && err.message ? err.message : err));
+                }
+            })
+            .finally(function () {
+                button.disabled = false;
+            });
+    });
+</script>
+</body>
+</html>

@@ -19,8 +19,15 @@ import ru.alcoserver.config.AppConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import kotlinx.serialization.json.Json
+import ru.alcoserver.admin.AdminIdentity
+import ru.alcoserver.admin.AdminRegistry
+import ru.alcoserver.admin.AdminSessionStore
+import ru.alcoserver.optimizer.OptimizerEngine
 import ru.alcoserver.plugins.AppCheckPlugin
+import ru.alcoserver.routes.adminRoute
+import ru.alcoserver.routes.adminStaticRoutes
 import ru.alcoserver.routes.avatarRoute
+import ru.alcoserver.routes.siteRoute
 import ru.alcoserver.routes.donateRoute
 import ru.alcoserver.routes.healthRoute
 import ru.alcoserver.routes.integrityRoute
@@ -64,6 +71,12 @@ fun Application.configureServer() {
     val logger = LoggerFactory.getLogger("Application")
 
     val firebaseService = FirebaseService()
+    val adminRegistry = AdminRegistry(AppConfig.optimizerAdminsFile.toFile())
+    val adminSessions = AdminSessionStore(adminRegistry)
+    val optimizerEngine = OptimizerEngine(
+        dataDir = AppConfig.optimizerDataDir.toFile(),
+        firebaseConfigPath = AppConfig.firebaseConfigPath,
+    )
     val appCheckService = AppCheckService()
     val integrityService = IntegrityService(appCheckService)
     val rateLimiterService = RateLimiterService(maxRequestsPerMinute = 20)
@@ -150,6 +163,19 @@ fun Application.configureServer() {
             mode = AppConfig.appCheckMode
         }
 
+        siteRoute()
+        adminStaticRoutes(adminSessions)
+        adminRoute(
+            engine = optimizerEngine,
+            sessions = adminSessions,
+            registry = adminRegistry,
+            verifyToken = { idToken ->
+                firebaseService.verifyIdToken(idToken)?.let { token ->
+                    AdminIdentity(token.uid, token.email)
+                }
+            },
+        )
+
         // /media/** вне /api: App Check его не трогает, а картинку скачивает система.
         mediaRoute(mediaStorage)
         avatarRoute(mediaStorage, firebaseService::verifyIdTokenUid)
@@ -165,5 +191,6 @@ fun Application.configureServer() {
         logger.info("Application stopped")
         httpClient.close()
         requestLogger.shutdown()
+        optimizerEngine.close()
     }
 }

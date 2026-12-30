@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="app_name">Alco Calendar</title>
+    <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+    <link rel="stylesheet" href="css/style.css?v=20261022">
+</head>
+<body>
+    <button id="lang-toggle" class="lang-toggle">EN</button>
+
+    <div id="app">
+        <div id="login-screen" class="screen active">
+            <div class="card">
+                <div class="logo">
+                    <img src="img/logo.svg" alt="AlcoCalendar" width="128" height="128" style="display:block">
+                </div>
+                <h1 data-i18n="app_name">Alco Calendar</h1>
+                <p class="subtitle" data-i18n="subtitle">Sign in to manage your account</p>
+
+                <form id="email-form" class="email-form" novalidate>
+                    <label class="email-label" for="email-input" data-i18n="email_label">Email</label>
+                    <input type="email" id="email-input" data-i18n-placeholder="email_placeholder" placeholder="email@example.com" autocomplete="email" required>
+                    <button type="submit" id="email-signin-btn" class="email-btn" data-i18n="signin_email">Sign in with an email link</button>
+                    <p id="email-error" class="error-text" hidden></p>
+                </form>
+
+                <div id="email-sent-box" class="email-sent-box" hidden>
+                    <p class="email-sent-title" data-i18n="email_sent_title">Check your inbox</p>
+                    <p id="email-sent-text" class="email-sent-text"></p>
+                    <div class="email-sent-actions">
+                        <button id="email-resend-btn" class="btn-secondary" data-i18n="resend_email">Send the link again</button>
+                        <button id="email-change-btn" class="btn-link" data-i18n="change_email">Use another email</button>
+                    </div>
+                </div>
+
+                <div class="divider"><span data-i18n="divider_or">or</span></div>
+
+                <button id="google-signin-btn" class="google-btn">
+                    <svg width="20" height="20" viewBox="0 0 48 48">
+                        <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+                        <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+                        <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+                        <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+                    </svg>
+                    <span data-i18n="signin_google">Sign in with Google</span>
+                </button>
+                <a href="privacy.html" class="privacy-link" data-i18n="privacy_link">Privacy Policy</a>
+                <a href="terms.html" class="privacy-link" data-i18n="terms_link">Terms of Service</a>
+            </div>
+        </div>
+
+        <div id="dashboard-screen" class="screen">
+            <header>
+                <div class="header-content">
+                    <h1 data-i18n="app_name">Alco Calendar</h1>
+                    <button id="logout-btn" class="logout-btn" data-i18n="logout">Sign out</button>
+                </div>
+            </header>
+            <main>
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <img id="user-avatar" src="" alt="Avatar" class="avatar">
+                        <div class="profile-info">
+                            <h2 id="user-name"></h2>
+                            <p id="user-email"></p>
+                            <p class="uid-row"><span class="uid-label" data-i18n="uid_label">UID</span><code id="user-uid"></code></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card danger-card">
+                    <h3 data-i18n="delete_account_title">Delete Account</h3>
+                    <p data-i18n="delete_account_desc">Deleting your account will permanently remove all of your data. This action cannot be undone.</p>
+                    <button id="delete-account-btn" class="delete-btn" data-i18n="delete_account_btn">Delete account</button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal">
+        <div class="modal-content">
+            <h3 data-i18n="modal_title">Confirm deletion</h3>
+            <p data-i18n="modal_text">Enter your email to confirm account deletion:</p>
+            <input type="email" id="confirm-email" placeholder="email@example.com" aria-label="Email">
+            <p id="modal-error" class="error-text"></p>
+            <div class="modal-actions">
+                <button id="modal-cancel-btn" class="btn-secondary" data-i18n="modal_cancel">Cancel</button>
+                <button id="modal-confirm-btn" class="delete-btn" disabled data-i18n="modal_confirm">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/i18n.js?v=20261022"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initI18n();
+        });
+    </script>
+    <script src="js/app.js?v=20261022"></script>
+</body>
+</html>
