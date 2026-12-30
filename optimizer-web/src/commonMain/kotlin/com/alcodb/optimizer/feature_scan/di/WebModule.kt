@@ -3,6 +3,8 @@ package com.alcodb.optimizer.feature_scan.di
 import com.alcodb.optimizer.common.core.platform.PlatformConfiguration
 import com.alcodb.optimizer.common.core.platform.currentOrigin
 import com.alcodb.optimizer.common.data.datasource.FirestoreDataSource
+import com.alcodb.optimizer.common.data.datasource.FirestoreDocumentDataSource
+import com.alcodb.optimizer.common.data.datasource.FirestoreFieldDataSource
 import com.alcodb.optimizer.common.data.datasource.HttpFirestoreDataSource
 import com.alcodb.optimizer.common.data.network.ApiClient
 import com.alcodb.optimizer.common.data.network.apiJson
@@ -10,6 +12,7 @@ import com.alcodb.optimizer.common.domain.utils.Result
 import com.alcodb.optimizer.feature_scan.data.repository.HttpLocalDatabaseBackupRepository
 import com.alcodb.optimizer.feature_scan.data.repository.HttpScanCacheRepository
 import com.alcodb.optimizer.feature_scan.data.repository.HttpScanRepository
+import com.alcodb.optimizer.feature_scan.domain.repository.BackupRepository
 import com.alcodb.optimizer.feature_scan.domain.repository.LocalDatabaseBackupRepository
 import com.alcodb.optimizer.feature_scan.domain.repository.ScanCacheRepository
 import com.alcodb.optimizer.feature_scan.domain.repository.ScanRepository
@@ -41,6 +44,9 @@ val webModule = DI.Module("WebModule") {
     bindSingleton<ScanRepository> {
         HttpScanRepository(instance())
     }
+    bindSingleton<BackupRepository> {
+        instance<ScanRepository>()
+    }
     bindSingleton<ScanCacheRepository> {
         HttpScanCacheRepository(instance())
     }
@@ -49,6 +55,12 @@ val webModule = DI.Module("WebModule") {
     }
     bindSingleton<FirestoreDataSource> {
         HttpFirestoreDataSource(instance())
+    }
+    bindSingleton<FirestoreDocumentDataSource> {
+        instance<FirestoreDataSource>()
+    }
+    bindSingleton<FirestoreFieldDataSource> {
+        instance<FirestoreDataSource>()
     }
     bindProvider {
         RestoreViewModel(

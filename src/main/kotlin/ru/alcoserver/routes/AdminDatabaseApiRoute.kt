@@ -130,7 +130,7 @@ private suspend fun ApplicationCall.receiveUploadedFile(uploadsDir: File): File?
     uploadsDir.mkdirs()
     var saved: File? = null
     return try {
-        receiveMultipart().forEachPart { part ->
+        receiveMultipart(formFieldLimit = 200_000_000L).forEachPart { part ->
             try {
                 if (part is PartData.FileItem && saved == null) {
                     val bytes = part.provider().toByteArray()

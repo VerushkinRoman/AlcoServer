@@ -12,18 +12,21 @@ internal fun restoreDatabaseFromFile(
     if (!backupFile.exists() || backupFile.length() <= 0L) {
         false
     } else {
-        val temp = File(databaseFile.parentFile, "${databaseFile.name}.restore.tmp")
-        if (temp.exists()) temp.delete()
-        backupFile.copyTo(temp, overwrite = true)
-        File("${databaseFile.absolutePath}-wal").delete()
-        File("${databaseFile.absolutePath}-shm").delete()
-        if (databaseFile.exists()) databaseFile.delete()
-        if (!temp.renameTo(databaseFile)) {
-            temp.copyTo(databaseFile, overwrite = true)
-            temp.delete()
+        val escapedPath = backupFile.absolutePath.replace("'", "''")
+        // Переносим данные через ATTACH: файл базы остаётся открытым, поэтому
+        // на Windows не возникает блокировки удаления/переименования файла.
+        driver.execute(null, "PRAGMA wal_checkpoint(FULL)", 0)
+        for (table in tables) {
+            driver.execute(null, "DELETE FROM $table", 0)
         }
-        databaseFile.exists() && databaseFile.length() > 0L
+        driver.execute(null, "ATTACH DATABASE '$escapedPath' AS backup_db", 0)
+        for (table in tables) {
+            driver.execute(null, "INSERT INTO $table SELECT * FROM backup_db.$table", 0)
+        }
+        driver.execute(null, "DETACH DATABASE backup_db", 0)
+        true
     }
 } catch (_: Exception) {
+    try { driver.execute(null, "DETACH DATABASE backup_db", 0) } catch (_: Exception) { }
     false
 }
